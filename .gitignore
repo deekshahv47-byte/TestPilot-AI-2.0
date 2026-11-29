@@ -37,3 +37,6 @@ Thumbs.db
 # Logs and temporary files
 *.log
 *.tmp
+
+# TypeScript build artifacts
+*.tsbuildinfo

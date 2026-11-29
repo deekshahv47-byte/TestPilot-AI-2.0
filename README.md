@@ -1,81 +1,57 @@
-# TestPilot AI 2.0 — API Quality Intelligence Platform
+# TestPilot AI 2.0 — API Quality & Reliability Intelligence
 
-A full-stack API quality platform designed to execute API tests, validate response assertions, detect contract changes, generate baseline test cases, and evaluate response-time thresholds.
+A full-stack portfolio project for API quality engineering. It combines a FastAPI backend, React/TypeScript dashboard, real HTTP execution, assertion checks, persistent run history, basic analytics, JSON-schema contract snapshots/diffs, a deterministic OpenAPI test-design baseline, a sample commerce API, Docker Compose and GitHub Actions CI.
+## Dashboard Preview
 
-## Features
+![TestPilot AI Dashboard](docs/screenshots/overview.jpg)
+> **Honest capability statement:** This package is a functional engineering foundation, not a finished enterprise SaaS. The current implementation includes real request execution, status/JSON-path/latency assertions, SQLite persistence, contract snapshot comparison and a React dashboard. Advanced LLM-powered generation, scheduled monitoring workers, distributed load testing, full OpenAPI importer, OAuth flows, team RBAC and release integrations are roadmap items and are not represented as implemented features.
 
-- **API Test Runner:** Execute HTTP requests with configurable methods, headers, query parameters, JSON bodies, and assertions.
-- **Contract Guardian:** Save JSON schema snapshots, compare versions, and identify potentially breaking changes.
-- **Test Generator:** Generate deterministic positive and negative baseline test cases from OpenAPI path-item definitions.
-- **Performance Lab:** Measure individual API response times and validate configurable thresholds.
-- **Live Monitoring:** Review recorded test executions and summary metrics.
-- **Execution History:** Persist test results and inspect previous runs.
+## Architecture
 
-## Technology Stack
-
-| Layer | Technologies |
-|---|---|
-| Frontend | React, TypeScript, Vite |
-| Backend | Python, FastAPI |
-| Database | SQLite, SQLAlchemy |
-| Validation | Pydantic |
-| HTTP Client | HTTPX |
-| Testing | Pytest |
-
-## Project Structure
-
-```text
-testpilot-ai-2/
-├── backend/
-│   ├── app/
-│   │   ├── core/
-│   │   ├── engine/
-│   │   ├── schemas/
-│   │   ├── services/
-│   │   └── main.py
-│   └── tests/
-├── frontend/
-│   ├── src/
-│   ├── package.json
-│   └── index.html
-├── pytest.ini
-└── README.md
+```mermaid
+flowchart LR
+  UI[React + TypeScript] --> API[FastAPI service]
+  API --> RUN[HTTP execution engine]
+  API --> CONTRACT[Contract diff engine]
+  API --> GEN[Deterministic test designer]
+  RUN --> TARGET[Authorized REST API]
+  API --> DB[(SQLite / PostgreSQL-ready SQLAlchemy)]
+  DEMO[ShopDemo API] --> RUN
 ```
 
-## Getting Started
+## Features implemented
 
-### 1. Backend Setup
+- Execute GET, POST, PUT, PATCH, DELETE, HEAD and OPTIONS requests.
+- Configure headers, query parameters and JSON request bodies through the API.
+- Assert expected status code, JSON path equality and maximum response time.
+- Persist executions and view run history and summary analytics.
+- Save JSON Schema snapshots and detect removed properties, type changes, new properties and newly required properties.
+- Generate starter negative/positive test ideas from a supplied OpenAPI path-item object (deterministic baseline; no LLM call).
+- React dashboard with live run execution, results and history.
+- Sample e-commerce API and backend tests.
+- Docker Compose and GitHub Actions CI.
 
-Create and activate a virtual environment:
+## Quick start — Windows PowerShell
+
+### 1. Start backend
 
 ```powershell
-python -m venv .venv
+cd backend
+py -m venv .venv
 .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
 ```
 
-Install backend dependencies:
+### 2. Start sample API in a second terminal
 
 ```powershell
-pip install -r backend/requirements.txt
+cd backend
+.\.venv\Scripts\Activate.ps1
+uvicorn sample_api:app --reload --port 8001
 ```
 
-Start the API:
-
-```powershell
-uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8001
-```
-
-Backend health endpoint:
-
-`http://127.0.0.1:8001/health`
-
-Interactive API documentation:
-
-`http://127.0.0.1:8001/docs`
-
-### 2. Frontend Setup
-
-Open another terminal:
+### 3. Start dashboard in a third terminal
 
 ```powershell
 cd frontend
@@ -83,55 +59,80 @@ npm install
 npm run dev
 ```
 
-Open:
+Open http://localhost:5173. The dashboard quick-check URL defaults to `http://localhost:8001/health`.
 
-`http://localhost:5174/`
+API docs: http://localhost:8000/docs  
+Sample API docs: http://localhost:8001/docs
 
-### 3. Run Automated Tests
-
-From the project root:
+## Run tests
 
 ```powershell
-pytest -q
+cd backend
+pytest -q --cov=app --cov-report=term-missing
 ```
 
-## API Capabilities
+## Docker
 
-| Endpoint | Purpose |
-|---|---|
-| `GET /health` | Backend health check |
-| `POST /api/v1/tests/run` | Execute API test |
-| `GET /api/v1/runs` | Retrieve execution history |
-| `GET /api/v1/analytics/summary` | Retrieve test metrics |
-| `POST /api/v1/contracts/snapshot` | Save and compare contract snapshots |
-| `GET /api/v1/contracts/{name}/history` | Retrieve contract history |
-| `POST /api/v1/tests/generate` | Generate baseline test cases |
+From the repository root:
 
-## Current Implementation Notes
+```bash
+docker compose up --build
+```
 
-- Test generation uses deterministic baseline rules; it does not call an external AI model.
-- Performance Lab measures individual request latency; it is not a full load-testing engine.
-- Live Monitoring currently displays persisted execution history and metrics rather than continuous streaming alerts.
-- Generated test expectations should be reviewed against the target API contract before use.
-- Only test APIs you own or are authorized to access.
+Backend: http://localhost:8000  
+Demo API: http://localhost:8001  
+Swagger docs: http://localhost:8000/docs
 
-## Automated Testing
+## API examples
 
-Backend test suite currently verified:
+### Execute a test
 
-- **7 tests passed**
-- Contract comparison and fingerprinting
-- Target safety validation
+```bash
+curl -X POST http://localhost:8000/api/v1/tests/run \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"health check","url":"http://localhost:8001/health","method":"GET","assertions":{"status_code":200,"json_path":"status","equals":"ok","max_response_ms":1000}}'
+```
 
-## Future Improvements
+### Save and compare a contract snapshot
 
-- Full load and stress testing
-- AI-assisted test generation
-- Scheduled test execution
-- Real-time monitoring and alerting
-- Authentication and team workspaces
-- CI/CD integration
+```bash
+curl -X POST http://localhost:8000/api/v1/contracts/snapshot \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"product-response","schema":{"type":"object","properties":{"id":{"type":"integer"},"name":{"type":"string"}}}}'
+```
 
-## Author
+Repeat with a changed schema to see contract differences.
 
-Developed as a full-stack software engineering project to explore API quality engineering, backend development, automated testing, and modern frontend design.
+## Safety notes
+
+- Only test systems you own or are explicitly authorized to assess.
+- Do not put secrets in URLs. Use headers or a secrets manager in a production deployment.
+- The local demo permits private/loopback targets for localhost development. **Before public deployment, set `ALLOW_PRIVATE_TARGETS=false`, add an explicit destination allowlist, enforce DNS/IP checks after redirects, rate-limit users and isolate outbound execution.** The current runner does not follow redirects.
+- Never run untrusted user-supplied code. This product sends HTTP requests only.
+- Do not use real payment credentials or perform real financial transactions in the demo.
+
+## Roadmap to enterprise-grade
+
+1. Full OpenAPI 3.0/3.1 import, `$ref` resolution and schema-derived payload generation.
+2. Optional LLM adapter (provider-agnostic) with deterministic fallback, prompt/version logging and human approval.
+3. Async job queue (Redis + Celery/RQ), scheduled monitors and alert delivery.
+4. Contract compatibility engine for nested schemas, enums, required fields, response codes and semantic versioning.
+5. Safe performance tests with concurrency caps, duration limits and explicit target ownership confirmation.
+6. Authentication profiles: API key, Basic, Bearer and OAuth2 client credentials with encrypted secret storage.
+7. Team workspaces, RBAC, audit trail and PostgreSQL migrations.
+8. Release gates and GitHub pull-request status checks.
+9. OpenTelemetry traces, structured logs and Prometheus metrics.
+10. SBOM, dependency scanning, SAST/DAST pipeline and threat model.
+
+## Interview discussion points
+
+- Why use an async HTTP client for concurrent I/O-bound API execution?
+- How do contract snapshots detect breaking changes?
+- How would you mitigate SSRF when users submit target URLs?
+- Why should test generation be deterministic and reviewable?
+- How would you isolate scheduled test jobs and store credentials securely?
+- How do latency percentiles differ from averages?
+
+## License
+
+MIT — see LICENSE.
