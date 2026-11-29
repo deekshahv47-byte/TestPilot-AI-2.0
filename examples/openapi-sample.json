@@ -1,0 +1,8 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "ShopDemo API", "version": "1.0.0"},
+  "paths": {
+    "/health": {"get": {"summary": "Health check", "responses": {"200": {"description": "Healthy"}}}},
+    "/products/{product_id}": {"get": {"summary": "Get product", "parameters": [{"name": "product_id", "in": "path", "required": true, "schema": {"type": "integer"}}], "responses": {"200": {"description": "Product found"}, "404": {"description": "Not found"}}}}
+  }
+}
