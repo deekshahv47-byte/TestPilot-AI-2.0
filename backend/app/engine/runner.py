@@ -23,7 +23,11 @@ def json_path_value(data, path: str):
 
 
 async def execute_test(spec: TestRequest) -> dict:
-    validate_target(spec.url, settings.allow_private_targets)
+    validate_target(
+    spec.url,
+    settings.allow_private_targets,
+    settings.allowed_target_host_list or None,
+)
 
     started = time.perf_counter()
 

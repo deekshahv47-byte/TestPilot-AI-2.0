@@ -9,23 +9,17 @@ from app.engine.runner import execute_test
 from app.engine.safety import UnsafeTarget
 from app.services.contracts import fingerprint, compare_contracts
 from app.engine.generator import generate_cases
-
+from app.core.config import settings
 Base.metadata.create_all(bind=engine)
 app = FastAPI(title="TestPilot AI API", version="2.0.0", description="API quality engineering, automated checks and contract intelligence")
 app.add_middleware(
     CORSMiddleware,
-   allow_origins=[
-    "http://localhost:5173",
-    "http://localhost:5174",
-    "http://localhost:5175",
-    "http://127.0.0.1:5173",
-    "http://127.0.0.1:5174",
-    "http://127.0.0.1:5175",
-],
+    allow_origins=settings.cors_origin_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 @app.get("/health")
 def health(): return {"status": "healthy", "service": "testpilot-ai", "version": "2.0.0"}
 
