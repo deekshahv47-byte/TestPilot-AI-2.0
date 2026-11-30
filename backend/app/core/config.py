@@ -23,21 +23,20 @@ class Settings(BaseSettings):
 
     model_config = ConfigDict(env_file=".env", extra="ignore")
 
-   
-@property
-def cors_origin_list(self) -> list[str]:
-    origins = [
-        origin.strip().rstrip("/")
-        for origin in self.cors_origins.split(",")
-        if origin.strip()
-    ]
+    @property
+    def cors_origin_list(self) -> list[str]:
+        origins = [
+            origin.strip().rstrip("/")
+            for origin in self.cors_origins.split(",")
+            if origin.strip()
+        ]
 
-    production_origin = "https://test-pilot-ai-2-0.vercel.app"
+        production_origin = "https://test-pilot-ai-2-0.vercel.app"
 
-    if production_origin not in origins:
-        origins.append(production_origin)
+        if production_origin not in origins:
+            origins.append(production_origin)
 
-    return origins
+        return origins
 
     @property
     def allowed_target_host_list(self) -> list[str]:
